@@ -10,7 +10,7 @@ import zipfile
 
 UPSTREAM = "https://github.com/Eternal-Entropia/openxray-android.git"
 REVISION = "1b84cfbc5efa3e9af942164e5a3c2dde43b77f51"
-REQUIRED = {"libxrCore.so", "libxrGame.so", "libxrEngine.so", "libxrLuaJIT.so", "libxrLuabind.so", "libSDL2.so", "libOpenAL.so", "libmain.so", "libxrRender_GL.so"}
+REQUIRED = {"libxrCore.so", "libxrGame.so", "libxrEngine.so", "libxrAPI.so", "libc++_shared.so", "libxrLuaJIT.so", "libxrLuabind.so", "libSDL2.so", "libopenal.so", "libmain.so", "libxrRender_GL.so"}
 
 def run(args, cwd, capture=False):
     return subprocess.run([str(x) for x in args], cwd=cwd, check=True,
@@ -25,7 +25,7 @@ def prepare(root):
         root.parent.mkdir(parents=True, exist_ok=True)
         run(["git", "clone", "--no-checkout", UPSTREAM, root], root.parent)
         git(root, "checkout", "--detach", REVISION)
-    if git(root, "rev-parse", "--show-toplevel").replace("\\", "/").rstrip("/") != root.as_posix().rstrip("/"):
+    if Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
         raise ValueError("Not a standalone upstream checkout")
     if git(root, "rev-parse", "HEAD") != REVISION:
         raise ValueError("Upstream revision differs; refusing to reset local changes")
@@ -63,6 +63,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("checkout", type=Path, help="Separate local upstream checkout")
     p.add_argument("--build", action="store_true", help="Build upstream debug APK, not a RMA release")
+    p.add_argument("--rma-overlay", action="store_true", help="Apply experimental SoC resource preservation and host-build patch")
     p.add_argument("--reviewed-terms", action="store_true", help="Confirm local use complies with upstream and GSC terms")
     args = p.parse_args()
     if not args.reviewed_terms:
@@ -70,10 +71,16 @@ def main():
     try:
         root = prepare(args.checkout)
         print("Prepared pinned upstream:", REVISION, flush=True)
+        if args.rma_overlay:
+            if __package__:
+                from .patch_rma_overlay import apply as apply_overlay
+            else:
+                from patch_rma_overlay import apply as apply_overlay
+            print("Patched:", apply_overlay(root), flush=True)
         if args.build:
             android = root / "android"
             cmd = ["cmd", "/c", "gradlew.bat"] if os.name == "nt" else ["bash", "./gradlew"]
-            run(cmd + [":app:assembleDebug", "--no-daemon"], android)
+            run(cmd + [":app:assembleDebug", "--no-daemon", "--max-workers=2"], android)
             apks = sorted((android / "app/build/outputs/apk/debug").glob("*.apk"))
             if len(apks) != 1:
                 raise ValueError("Expected one debug APK, found " + str(len(apks)))
