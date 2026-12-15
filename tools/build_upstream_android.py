@@ -10,6 +10,9 @@ import zipfile
 
 UPSTREAM = "https://github.com/Eternal-Entropia/openxray-android.git"
 REVISION = "1b84cfbc5efa3e9af942164e5a3c2dde43b77f51"
+GAMESPY_BASE = "3e434803d95c206c065c6172536b45c357bf3e21"
+# OpenXRay/GameSpy PR #8, original upstream authorship retained.
+GAMESPY_ANDROID_FIX = "eb1e41cafc89e31e55df40d499d38a06557e5c04"
 REQUIRED = {"libxrCore.so", "libxrGame.so", "libxrEngine.so", "libxrAPI.so", "libc++_shared.so", "libxrLuaJIT.so", "libxrLuabind.so", "libSDL2.so", "libopenal.so", "libmain.so", "libxrRender_GL.so"}
 
 def run(args, cwd, capture=False):
@@ -38,6 +41,18 @@ def prepare(root):
         if not (root / path).exists():
             raise ValueError("Required upstream component missing: " + path)
     return root
+
+def update_gamespy_for_android(root):
+    sub = root / "Externals/GameSpy"
+    if git(sub, "rev-parse", "HEAD") != GAMESPY_BASE:
+        raise ValueError("Unexpected original GameSpy revision")
+    if git(sub, "status", "--porcelain"):
+        raise ValueError("GameSpy checkout is dirty")
+    run(["git", "fetch", "--no-tags", "https://github.com/OpenXRay/GameSpy.git", GAMESPY_ANDROID_FIX], sub)
+    git(sub, "checkout", "--detach", GAMESPY_ANDROID_FIX)
+    if git(sub, "rev-parse", "HEAD") != GAMESPY_ANDROID_FIX:
+        raise ValueError("Could not pin GameSpy Android fix")
+    print("GameSpy Android fix:", GAMESPY_ANDROID_FIX, flush=True)
 
 def inspect_apk(apk):
     with zipfile.ZipFile(apk) as z:
@@ -77,6 +92,7 @@ def main():
             else:
                 from patch_rma_overlay import apply as apply_overlay
             print("Patched:", apply_overlay(root), flush=True)
+            update_gamespy_for_android(root)
         if args.build:
             android = root / "android"
             cmd = ["cmd", "/c", "gradlew.bat"] if os.name == "nt" else ["bash", "./gradlew"]
