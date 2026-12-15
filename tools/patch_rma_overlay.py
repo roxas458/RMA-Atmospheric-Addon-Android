@@ -45,13 +45,20 @@ def apply(root):
     head = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
     if head != REVISION:
         raise ValueError("Unexpected upstream revision: " + head)
+    lua = root / "Externals/LuaJIT-proj/CMakeLists.txt"
+    old_lua = lua.read_text(encoding="utf-8")
+    anchor = 'if ((ANDROID AND WIN32) OR (ANDROID AND EXISTS "${CMAKE_SOURCE_DIR}/android/minilua.exe"))'
+    if old_lua.count(anchor) != 1:
+        raise ValueError("Unexpected LuaJIT host tools configuration")
+    new_lua = old_lua.replace(anchor, "if (ANDROID AND CMAKE_HOST_WIN32)", 1)
     path = root / ACTIVITY
-    dirty = subprocess.check_output(["git", "-C", str(root), "status", "--porcelain", "--", str(ACTIVITY)], text=True)
+    dirty = subprocess.check_output(["git", "-C", str(root), "status", "--porcelain", "--", str(ACTIVITY), str(lua.relative_to(root))], text=True)
     if dirty:
         raise ValueError("Activity already modified; use a clean checkout")
     original = path.read_text(encoding="utf-8")
     updated = transform(original)
     path.write_text(updated, encoding="utf-8")
+    lua.write_text(new_lua, encoding="utf-8")
     return path
 
 if __name__ == "__main__":
