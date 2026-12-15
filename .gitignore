@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.apk
+*.aab
+*.so
+*.dll
+*.exe
+*.db*
+gamedata/
+game-data/
+local.properties
+.gradle/
+**/build/
+rma-audit*.json
