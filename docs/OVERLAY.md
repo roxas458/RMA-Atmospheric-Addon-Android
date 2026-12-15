@@ -20,3 +20,7 @@ This is an experimental upstream-based APK with an RMA preservation patch, not a
 
 ## Runtime validation
 After a successful build, inspect Android logcat for native library loading, archive count, system.ltx and script errors; verify menu, then a new game. No successful Android build or device test is claimed.
+
+## Build #2 hotfix
+
+The ARM64 compiler stopped in GameSpy at pthread_cancel, which Android Bionic does not implement. The RMA build explicitly advances only the GameSpy submodule from `3e434803d95c206c065c6172536b45c357bf3e21` to [upstream PR #8](https://github.com/OpenXRay/GameSpy/commit/eb1e41cafc89e31e55df40d499d38a06557e5c04), retaining upstream authorship (Xottab-DUTY and contributors) and notices. This upstream correction keeps Android resolver threads joinable and joins them at cleanup, rather than faking cancellation. All other submodules stay pinned; the effective GameSpy revision is included in build provenance. Successful compilation and runtime behavior after this change remain unverified.
