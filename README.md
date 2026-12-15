@@ -2,11 +2,20 @@
 
 Unofficial native Android adaptation of R.M.A. Atmospheric Addon 3.0.2 for S.T.A.L.K.E.R.: Shadow of Chernobyl 1.0006.
 
-**Status: 0.1.0 development foundation. Not a playable port or APK.**
+**Status: 0.2.0 development milestone (partial). Not a playable port or APK.**
 
-Target: ARM64 Android, native X-Ray runtime, mobile input and local game data. No Windows emulator is planned. The candidate engine is documented in [upstream integration](docs/UPSTREAM.md). Engine source import is pending license and dependency review.
+Target: ARM64 Android, native X-Ray runtime, mobile input and local game data. No Windows emulator is planned.
 
-## Local compatibility inventory
+## Implemented
+
+- C++17 resource index with loose mod overlay precedence, ASCII case handling and archive discovery.
+- CMake host and Android ARM64 build configuration for the resource index.
+- Read-only upstream checkout preflight and synthetic regression tests.
+- Python installation inventory for Windows libraries, scripts and configuration files.
+
+See [native build instructions](docs/NATIVE_BUILD.md) and [upstream integration](docs/UPSTREAM.md). The upstream engine is not yet imported; SDL2, LuaJIT and OpenAL Soft have not been linked. Archive decoding and actual RMA gameplay are unvalidated. No Android APK has been produced.
+
+## Local validation
 
 With Python 3.8+ and a legally obtained game installation with RMA 3.0.2 installed:
 
@@ -15,12 +24,11 @@ python tools/audit_rma.py "C:\\Games\\RMA" -o rma-audit.json
 python -m unittest discover -s tests -v
 ```
 
-The report lists archives, loose scripts, configurations, shaders, Windows binaries and case conflicts. It does not modify game files, upload data, or validate playable compatibility. Keep reports and commercial assets local.
+Keep reports and commercial assets local. See the native build instructions for CMake and CTest commands.
 
 ## Roadmap
 
-- 0.1: upstream review and native baseline integration
-- 0.2: resource compatibility and overlay mounting
+- 0.2: complete upstream integration, archive mounting and ARM64 baseline compilation
 - 0.3: configuration and Lua compatibility
 - 0.4: graphics and shaders
 - 0.5: mobile launcher and input
